@@ -1,0 +1,6 @@
+{
+  "name": "alinea-e2e",
+  "private": true,
+  "type": "commonjs",
+  "description": "End-to-End test Playwright untuk aplikasi PBL ALinea"
+}

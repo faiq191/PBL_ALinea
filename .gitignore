@@ -1,6 +1,7 @@
 *.log
 .DS_Store
 .env
+.env.e2e
 .env.backup
 .env.production
 .phpactor.json
@@ -23,3 +24,7 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+/e2e/playwright-report
+/e2e/test-results
+/playwright-report
+/test-results

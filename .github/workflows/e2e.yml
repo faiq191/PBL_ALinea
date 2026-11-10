@@ -1,0 +1,104 @@
+name: E2E Playwright (ALinea)
+
+on:
+  push:
+    branches: [e2e-playwright, main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: Playwright E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: alinea_e2e
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      APP_ENV: testing
+      APP_DEBUG: 'true'
+      APP_URL: http://127.0.0.1:8000
+      APP_KEY: base64:ga4sby84x2GC7IGx0j1hT75XoPFXSDmH+flmqeAcnqI=
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: alinea_e2e
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: sync
+      BROADCAST_CONNECTION: log
+
+    steps:
+      - name: 1. Checkout
+        uses: actions/checkout@v4
+
+      - name: 2. Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, gd, zip, bcmath, intl, curl, fileinfo
+          coverage: none
+          tools: composer:v2
+
+      - name: 3. Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: 4. Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: 5. Install & build frontend assets
+        run: |
+          npm ci
+          npm run build
+
+      - name: 6. Siapkan environment Laravel
+        run: |
+          cp .env.example .env
+          php artisan config:clear
+
+      - name: 7. Migrasi & seed database test
+        run: |
+          php artisan migrate:fresh --seed --force
+          php artisan db:seed --class=E2eSeeder --force
+
+      - name: 8. Install browser Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: 9. Jalankan E2E test
+        run: npx playwright test -c e2e/playwright.config.ts
+        env:
+          E2E_SERVE_CMD: php artisan serve --host=127.0.0.1 --port=8000
+
+      - name: 10. Upload laporan & artefak
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 14

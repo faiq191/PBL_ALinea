@@ -4,10 +4,15 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "e2e": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/e2e-local.ps1",
+        "test:e2e": "playwright test -c e2e/playwright.config.ts",
+        "test:e2e:report": "playwright show-report e2e/playwright-report"
     },
     "devDependencies": {
+        "@playwright/test": "^1.56.0",
         "@tailwindcss/vite": "^4.0.0",
+        "@types/node": "^22.10.0",
         "concurrently": "^9.0.1",
         "laravel-echo": "^2.3.4",
         "laravel-vite-plugin": "^3.0.0",
